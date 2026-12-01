@@ -1,0 +1,36 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: systems-manifests
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/Aiselh/gitops.git
+        revision: main
+        files:
+          # one file = one Application: systems/<department>/<env>/<app>.yaml
+          - path: "systems/*/dev/*.yaml"
+  template:
+    metadata:
+      # for example: digital-dev-domainops-web
+      name: '{{index .path.segments 1}}-{{index .path.segments 2}}-{{.path.filename | trimSuffix ".yaml" | lower}}'
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/Aiselh/gitops.git
+        targetRevision: main
+        path: '{{.path.path}}'            # systems/<department>/<env>
+        directory:
+          include: '{{.path.filename}}'   # only this application's file
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: '{{index .path.segments 1}}'   # the department
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true

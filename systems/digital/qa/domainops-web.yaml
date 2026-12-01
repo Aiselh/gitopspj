@@ -1,0 +1,120 @@
+---
+# Source: domainops-web/templates/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: domainops-web-cm
+  labels:
+    helm.sh/chart: domainops-web-0.2.0
+    app: domainops-web
+    app.kubernetes.io/name: domainops-web
+    app.kubernetes.io/instance: domainops-web
+    app.kubernetes.io/version: "0.1.1"
+    app.kubernetes.io/managed-by: Helm
+data:
+  PORT: "5001"
+
+---
+# Source: domainops-web/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: domainops-web
+  labels:
+    helm.sh/chart: domainops-web-0.2.0
+    app: domainops-web
+    app.kubernetes.io/name: domainops-web
+    app.kubernetes.io/instance: domainops-web
+    app.kubernetes.io/version: "0.1.1"
+    app.kubernetes.io/managed-by: Helm
+spec:
+  selector:
+    app: domainops-web
+  type: ClusterIP
+  ports:
+    - name: http
+      protocol: TCP
+      port: 5001
+      targetPort: 5001
+
+---
+# Source: domainops-web/templates/deployment.yaml
+apiVersion: apps/v1               # API group/version that defines Deployments
+kind: Deployment                  # the type of Kubernetes object
+metadata:
+  name: domainops-web
+  labels:
+    helm.sh/chart: domainops-web-0.2.0
+    app: domainops-web
+    app.kubernetes.io/name: domainops-web
+    app.kubernetes.io/instance: domainops-web
+    app.kubernetes.io/version: "0.1.1"
+    app.kubernetes.io/managed-by: Helm
+spec:
+  selector:
+    matchLabels:
+      app: domainops-web
+  replicas: 2
+  template:                       
+    metadata:
+      annotations:
+        checksum/config: 67d701bb09c1da5ca1b1545db5ee84c406815f6fe3c33340c073cabea51eb8c7
+      labels:
+        helm.sh/chart: domainops-web-0.2.0
+        app: domainops-web
+        app.kubernetes.io/name: domainops-web
+        app.kubernetes.io/instance: domainops-web
+        app.kubernetes.io/version: "0.1.1"
+        app.kubernetes.io/managed-by: Helm
+    spec:
+      # Only added when image_pull_secrets is set in values: the secret Kubernetes
+      # logs in with to pull the private image from Docker Hub
+      imagePullSecrets:
+        - name: dockerhub-pull
+      securityContext:            # pod-level security settings, applied to every container
+        runAsNonRoot: true
+        runAsUser: 10001     # run as domainuser's user id (10001)
+        runAsGroup: 10001   # and with group id 10001
+        seccompProfile:
+          type: RuntimeDefault    # block unusual system calls with the container runtime's default filter
+      containers:
+        - name: domainops-web
+          # Image to run: repository and tag from values; if the tag is empty, use appVersion from Chart.yaml
+          image: "aidentale2/domainops-web:manual"
+          # Always = check the registry on every pod start (needed for a moving tag like latest)
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 5001
+          envFrom:
+            - configMapRef:
+                name: domainops-web-cm
+          securityContext:
+            allowPrivilegeEscalation: false   # the process can never gain more rights than it started with
+            readOnlyRootFilesystem: true      # the image's files can't be changed while it runs
+            capabilities:
+              drop: ["ALL"]       # remove all special Linux powers; a web app needs none
+          resources:
+            limits:
+              cpu: 500m
+              memory: 256Mi
+            requests:
+              cpu: 50m
+              memory: 128Mi
+          volumeMounts:           # writable folders inside the otherwise read-only container
+            - name: state
+              mountPath: /home/domainuser/.domainops   # = DOMAINOPS_HOME: domainops' audit log and DNS cache
+            - name: tmp
+              mountPath: /tmp     # scratch space that some libraries expect to be writable
+          livenessProbe:          # "is it alive?" Layer 2
+            httpGet:
+              path: /healthz
+              port: 5001
+          readinessProbe:         # "can it take traffic?" Layer 3
+            httpGet:
+              path: /readyz
+              port: 5001
+      volumes:                    # the volumes mounted above
+        - name: state
+          emptyDir: {}            # empty folder created with the pod and deleted with it
+        - name: tmp
+          emptyDir: {}
