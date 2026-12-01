@@ -8,7 +8,7 @@ spec:
   goTemplateOptions: ["missingkey=error"]
   generators:
     - git:
-        repoURL: https://github.com/Aiselh/gitops.git
+        repoURL: https://github.com/Aiselh/gitopspj.git
         revision: main
         files:
           # one file = one Application: systems/<department>/<env>/<app>.yaml
@@ -20,7 +20,7 @@ spec:
     spec:
       project: default
       source:
-        repoURL: https://github.com/Aiselh/gitops.git
+        repoURL: https://github.com/Aiselh/gitopspj.git
         targetRevision: main
         path: '{{.path.path}}'            # systems/<department>/<env>
         directory:
