@@ -80,7 +80,7 @@ spec:
       containers:
         - name: domainops-web
           # Image to run: repository and tag from values; if the tag is empty, use appVersion from Chart.yaml
-          image: "aidentale2/domainops-web:manual"
+          image: "aidentale2/domainops-web:manual2"
           # Always = check the registry on every pod start (needed for a moving tag like latest)
           imagePullPolicy: Always
           ports:
