@@ -1,0 +1,50 @@
+# Velero: backs up and restores Kubernetes resources. Installed from its official Helm chart.
+# Backups go to the "velero-backups" bucket in Floci (created by terraformpj/backup-storage).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform-velero
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://vmware-tanzu.github.io/helm-charts
+    chart: velero
+    targetRevision: 12.2.5                      # pinned chart version
+    helm:
+      releaseName: velero
+      valuesObject:
+        image:
+          tag: v1.18.5                          # newest 1.18 patch (the chart ships 1.18.2)
+        initContainers:
+          - name: velero-plugin-for-aws        # S3 support; plugin v1.14.x pairs with Velero v1.18.x
+            image: velero/velero-plugin-for-aws:v1.14.5
+            imagePullPolicy: IfNotPresent
+            volumeMounts:
+              - mountPath: /target
+                name: plugins
+        credentials:
+          useSecret: true
+          existingSecret: velero-credentials    # created by hand on the cluster, never stored in git
+        snapshotsEnabled: false                 # no cloud disks to snapshot in this setup
+        deployNodeAgent: false                  # no file-system (volume data) backups for now
+        configuration:
+          backupStorageLocation:
+            - name: default
+              provider: aws
+              bucket: velero-backups
+              default: true
+              config:
+                region: us-east-1
+                s3ForcePathStyle: "true"                     # address buckets as <url>/<bucket>
+                s3Url: http://host.minikube.internal:4566    # Floci, as seen from inside the cluster
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: velero
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true                    # Velero's CRDs are too large for a normal apply
