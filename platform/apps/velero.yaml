@@ -38,6 +38,7 @@ spec:
                 region: us-east-1
                 s3ForcePathStyle: "true"                     # address buckets as <url>/<bucket>
                 s3Url: http://host.minikube.internal:4566    # Floci, as seen from inside the cluster
+                publicUrl: http://localhost:4566             # Floci, as seen from the terminal (download links)
   destination:
     server: https://kubernetes.default.svc
     namespace: velero
