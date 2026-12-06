@@ -1,0 +1,16 @@
+# The built-in "default" project allows any repository, any destination and any resource.
+# Emptied so that an Application that names no project, or the wrong one, can't deploy anything.
+# aka native to null
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: default
+  namespace: argocd
+spec:
+  sourceRepos: []
+  sourceNamespaces: []
+  destinations: []
+  clusterResourceWhitelist: []
+  namespaceResourceBlacklist:
+    - group: "*"
+      kind: "*"
