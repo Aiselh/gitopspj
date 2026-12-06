@@ -1,0 +1,22 @@
+# Argo CD project for team applications (systems/): this repo only, department namespaces only,
+# and no permission objects, so an app can never grant itself more rights.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: apps
+  namespace: argocd
+spec:
+  description: Team applications rendered by Jenkins into systems/
+  sourceRepos:
+    - https://github.com/Aiselh/gitopspj.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: digital
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace              # lets Argo CD create the department namespace and set its labels
+  namespaceResourceBlacklist:
+    - group: rbac.authorization.k8s.io
+      kind: Role
+    - group: rbac.authorization.k8s.io
+      kind: RoleBinding

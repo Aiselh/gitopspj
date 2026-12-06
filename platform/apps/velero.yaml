@@ -6,7 +6,7 @@ metadata:
   name: platform-velero
   namespace: argocd
 spec:
-  project: default
+  project: platform
   source:
     repoURL: https://vmware-tanzu.github.io/helm-charts
     chart: velero
@@ -49,7 +49,7 @@ spec:
               storageLocation: default
               includedNamespaces:
                 - digital
-          digital-prd-6h:
+          prod-3h:
             disabled: false
             schedule: "0 */3 * * *"          # every 3 hours: at most 3 hours of changes can be lost
             useOwnerReferencesInBackup: false

@@ -1,0 +1,32 @@
+# Argo CD project for cluster tools (platform/apps/): this repo plus the two pinned Helm repositories,
+# only the tools' own namespaces, and only the cluster-wide objects those charts need.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: platform
+  namespace: argocd
+spec:
+  description: Cluster tools installed from pinned Helm charts
+  sourceRepos:
+    - https://github.com/Aiselh/gitopspj.git
+    - https://kubernetes-sigs.github.io/headlamp/
+    - https://vmware-tanzu.github.io/helm-charts
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: argocd                # the parent creates the child Application objects here
+    - server: https://kubernetes.default.svc
+      namespace: headlamp
+    - server: https://kubernetes.default.svc
+      namespace: velero
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition   # Velero's CRDs
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding         # Headlamp's read-only binding, Velero's cluster-wide rights
+  namespaceResourceBlacklist:
+    - group: argoproj.io
+      kind: AppProject                 # nobody can create a looser project through git

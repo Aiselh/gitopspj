@@ -18,7 +18,7 @@ spec:
       # for example: digital-dev-domainops-web
       name: '{{index .path.segments 1}}-{{index .path.segments 2}}-{{.path.filename | trimSuffix ".yaml" | lower}}'
     spec:
-      project: default
+      project: apps                       # restricted project: this repo, department namespaces, no permission objects
       source:
         repoURL: https://github.com/Aiselh/gitopspj.git
         targetRevision: main
@@ -34,3 +34,7 @@ spec:
           selfHeal: true
         syncOptions:
           - CreateNamespace=true
+        managedNamespaceMetadata:         # labels Argo CD puts on the department namespace
+          labels:
+            pod-security.kubernetes.io/enforce: restricted   # Kubernetes refuses pods that aren't hardened
+            pod-security.kubernetes.io/warn: restricted

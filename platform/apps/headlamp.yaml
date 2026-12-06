@@ -5,7 +5,7 @@ metadata:
   name: platform-headlamp
   namespace: argocd
 spec:
-  project: default
+  project: platform
   source:
     repoURL: https://kubernetes-sigs.github.io/headlamp/
     chart: headlamp
@@ -13,6 +13,8 @@ spec:
     helm:
       releaseName: headlamp           # objects are named "headlamp", not after the Application
       valuesObject:
+        config:
+          sessionTTL: 28800             # log out after 8 hours (the chart's default is 24)
         clusterRoleBinding:
           create: true
           clusterRoleName: view       # read-only: Headlamp can show resources but not change them
