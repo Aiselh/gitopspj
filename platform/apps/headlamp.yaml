@@ -1,0 +1,27 @@
+# Headlamp: web dashboard for Kubernetes, installed from its official Helm chart.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform-headlamp
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://kubernetes-sigs.github.io/headlamp/
+    chart: headlamp
+    targetRevision: 0.46.0            # pinned chart version: upgrading = changing this line
+    helm:
+      releaseName: headlamp           # objects are named "headlamp", not after the Application
+      valuesObject:
+        clusterRoleBinding:
+          create: true
+          clusterRoleName: view       # read-only: Headlamp can show resources but not change them
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: headlamp
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
