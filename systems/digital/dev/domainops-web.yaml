@@ -1,11 +1,69 @@
 ---
+# Source: domainops-web/templates/networkpolicy.yaml
+# Firewall for the app's pods: only the app port comes in; only DNS and public web traffic go out
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: domainops-web
+  labels:
+    helm.sh/chart: domainops-web-0.3.1
+    app: domainops-web
+    app.kubernetes.io/name: domainops-web
+    app.kubernetes.io/instance: domainops-web
+    app.kubernetes.io/version: "0.1.1"
+    app.kubernetes.io/managed-by: Helm
+spec:
+  podSelector:
+    matchLabels:
+      app: domainops-web            # the app's pods: the same label the Deployment selects
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - ports:                              # only the web port may be reached, from inside the cluster
+        - protocol: TCP
+          port: 5001
+  egress:
+    - to:                                 # the cluster's DNS server, to look up domain names
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:                                 # the public internet only: audits query DNS and fetch websites
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:                       # never private, loopback or cloud-metadata addresses
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 100.64.0.0/10
+              - 169.254.0.0/16
+              - 127.0.0.0/8
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+        - protocol: TCP
+          port: 80
+        - protocol: TCP
+          port: 443
+
+---
 # Source: domainops-web/templates/configmap.yaml
 apiVersion: v1
 kind: ConfigMap
 metadata:
   name: domainops-web-cm
   labels:
-    helm.sh/chart: domainops-web-0.2.0
+    helm.sh/chart: domainops-web-0.3.1
     app: domainops-web
     app.kubernetes.io/name: domainops-web
     app.kubernetes.io/instance: domainops-web
@@ -21,7 +79,7 @@ kind: Service
 metadata:
   name: domainops-web
   labels:
-    helm.sh/chart: domainops-web-0.2.0
+    helm.sh/chart: domainops-web-0.3.1
     app: domainops-web
     app.kubernetes.io/name: domainops-web
     app.kubernetes.io/instance: domainops-web
@@ -44,7 +102,7 @@ kind: Deployment                  # the type of Kubernetes object
 metadata:
   name: domainops-web
   labels:
-    helm.sh/chart: domainops-web-0.2.0
+    helm.sh/chart: domainops-web-0.3.1
     app: domainops-web
     app.kubernetes.io/name: domainops-web
     app.kubernetes.io/instance: domainops-web
@@ -58,15 +116,17 @@ spec:
   template:                       
     metadata:
       annotations:
-        checksum/config: 67d701bb09c1da5ca1b1545db5ee84c406815f6fe3c33340c073cabea51eb8c7
+        checksum/config: 72e52777d781cd3c11340d38b565e884b90e6687b22ae11623450a6fdcb73b3c
       labels:
-        helm.sh/chart: domainops-web-0.2.0
+        helm.sh/chart: domainops-web-0.3.1
         app: domainops-web
         app.kubernetes.io/name: domainops-web
         app.kubernetes.io/instance: domainops-web
         app.kubernetes.io/version: "0.1.1"
         app.kubernetes.io/managed-by: Helm
     spec:
+      automountServiceAccountToken: false   # the app never calls the Kubernetes API: no token in the pod
+      enableServiceLinks: false             # don't inject other services' addresses as env vars
       # Only added when image_pull_secrets is set in values: the secret Kubernetes
       # logs in with to pull the private image from Docker Hub
       imagePullSecrets:
@@ -80,7 +140,7 @@ spec:
       containers:
         - name: domainops-web
           # Image to run: repository and tag from values; if the tag is empty, use appVersion from Chart.yaml
-          image: "aidentale2/domainops-web:7"
+          image: "aidentale2/domainops-web:10"
           # Always = check the registry on every pod start (needed for a moving tag like latest)
           imagePullPolicy: Always
           ports:
@@ -115,6 +175,8 @@ spec:
               port: 5001
       volumes:                    # the volumes mounted above
         - name: state
-          emptyDir: {}            # empty folder created with the pod and deleted with it
+          emptyDir:
+            sizeLimit: 64Mi       # empty folder created with the pod and deleted with it; capped so it can't fill the node
         - name: tmp
-          emptyDir: {}
+          emptyDir:
+            sizeLimit: 64Mi
