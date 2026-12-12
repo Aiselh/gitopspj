@@ -1,0 +1,27 @@
+# Parent Application ("app of apps") for the K3s cluster on the builder instance (terraformpj bonus).
+# Shared tools come from platform/apps/ (the same files minikube uses, no copies);
+# tools whose settings differ on this cluster come from clusters/k3s-builder/apps/.
+# Applied once at boot by terraformpj's user data; after that, Argo CD keeps it in sync with Git.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform
+  namespace: argocd
+spec:
+  project: platform
+  sources:
+    - repoURL: https://github.com/Aiselh/gitopspj.git
+      targetRevision: main
+      path: platform/apps
+      directory:
+        include: headlamp.yaml          # shared with minikube
+    - repoURL: https://github.com/Aiselh/gitopspj.git
+      targetRevision: main
+      path: clusters/k3s-builder/apps   # this cluster's own versions (Velero)
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd          # child Applications are themselves objects in the argocd namespace
+  syncPolicy:
+    automated:
+      prune: true              # removing a file removes that tool
+      selfHeal: true
